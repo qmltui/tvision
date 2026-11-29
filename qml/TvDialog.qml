@@ -15,7 +15,7 @@ Popup {
     property bool closable: true
     property TvPalette palette: null
 
-    readonly property TvPalette effectivePalette: dialog.palette ? dialog.palette : TvTheme.activePalette
+    readonly property TvPalette effectivePalette: (dialog.palette && dialog.palette.valid) ? dialog.palette : TvTheme.activePalette
 
     readonly property int maxTitleLen: Math.max(0, dialog.width - 10)
     readonly property string shownTitle: dialog.title.length > dialog.maxTitleLen ? dialog.title.slice(0, dialog.maxTitleLen) : dialog.title

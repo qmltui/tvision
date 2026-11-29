@@ -15,7 +15,7 @@ Popup {
     property int currentIndex: 0
     property TvPalette palette: null
 
-    readonly property TvPalette effectivePalette: menuPopup.palette ? menuPopup.palette : TvTheme.activePalette
+    readonly property TvPalette effectivePalette: (menuPopup.palette && menuPopup.palette.valid) ? menuPopup.palette : TvTheme.activePalette
 
     readonly property int computedInnerWidth: {
         let maxW = 16;

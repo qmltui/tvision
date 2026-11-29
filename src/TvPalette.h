@@ -19,6 +19,7 @@ class TvPalette : public QObject {
   Q_PROPERTY(QString schemeTitle MEMBER m_schemeTitle NOTIFY paletteChanged)
   Q_PROPERTY(QString description MEMBER m_description NOTIFY paletteChanged)
   Q_PROPERTY(bool isMonochrome MEMBER m_isMonochrome NOTIFY paletteChanged)
+  Q_PROPERTY(bool valid READ isValid NOTIFY aboutToBeDestroyed)
 
   // Desktop stipple surface
   Q_PROPERTY(qmltui::Color desktopBg MEMBER m_desktopBg NOTIFY paletteChanged)
@@ -93,7 +94,9 @@ class TvPalette : public QObject {
 
 public:
   explicit TvPalette(QObject *parent = nullptr);
-  ~TvPalette() override = default;
+  ~TvPalette() override;
+
+  bool isValid() const { return m_valid; }
 
   // Resets all metadata and color tokens to the default Borland Blue baseline.
   Q_INVOKABLE void reset();
@@ -113,6 +116,7 @@ public:
 
 signals:
   void paletteChanged();
+  void aboutToBeDestroyed(qmltui::tvision::TvPalette *palette);
 
 private:
   struct ColorTokenEntry {
@@ -125,6 +129,7 @@ private:
   QString m_schemeTitle = QStringLiteral("Borland Blue");
   QString m_description = QStringLiteral("Borland Blue (Classic C++ IDE)");
   bool m_isMonochrome = false;
+  bool m_valid = true;
 
   qmltui::Color m_desktopBg = qmltui::Color::fromArgb32(0xFF000080U);
   qmltui::Color m_desktopFg = qmltui::Color::fromArgb32(0xFF5588CCU);

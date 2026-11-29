@@ -15,7 +15,7 @@ Item {
     property int topZCounter: 10
     property TvPalette palette: null
 
-    readonly property TvPalette effectivePalette: desktop.palette ? desktop.palette : TvTheme.activePalette
+    readonly property TvPalette effectivePalette: (desktop.palette && desktop.palette.valid) ? desktop.palette : TvTheme.activePalette
 
     signal windowClosed(var window)
     signal closeIntercepted(var window)

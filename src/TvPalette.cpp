@@ -71,6 +71,11 @@ bool parseColorVariant(const QVariant &val, qmltui::Color *out) {
 
 TvPalette::TvPalette(QObject *parent) : QObject(parent) {}
 
+TvPalette::~TvPalette() {
+  m_valid = false;
+  emit aboutToBeDestroyed(this);
+}
+
 void TvPalette::reset() {
   const TvPalette defaults;
   copyFrom(&defaults);

@@ -5,6 +5,7 @@
 
 #include <QQmlComponent>
 #include <QQmlEngine>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QmlTui/Core/Engine/MouseEvent.h>
 #include <QmlTui/Core/Primitives/TextGridBuffer.h>
@@ -185,10 +186,13 @@ private slots:
   }
 
   void tvThemeCustomSchemesOverridesAndScopedControlPalettes() {
-    QQmlEngine engine;
-    QQmlComponent comp(&engine);
-    comp.setData(
-        R"qml(
+    QTest::failOnWarning(QRegularExpression(QStringLiteral(".")));
+
+    {
+      QQmlEngine engine;
+      QQmlComponent comp(&engine);
+      comp.setData(
+          R"qml(
             pragma ComponentBehavior: Bound
             import QtQml
             import QmlTui
@@ -261,56 +265,322 @@ private slots:
                 }
             }
         )qml",
-        QUrl(QStringLiteral("qrc:/test_custom_theme.qml")));
+          QUrl(QStringLiteral("qrc:/test_custom_theme.qml")));
 
-    QVERIFY2(comp.isReady(), qPrintable(comp.errorString()));
-    std::unique_ptr<QObject> root(comp.create());
-    QVERIFY(root != nullptr);
+      QVERIFY2(comp.isReady(), qPrintable(comp.errorString()));
+      std::unique_ptr<QObject> root(comp.create());
+      QVERIFY(root != nullptr);
 
-    // Default global theme is Borland Blue, while alertWin uses its scoped
-    // crimsonAlert palette independently.
-    QCOMPARE(root->property("activeId").toString(),
-             QStringLiteral("borland_blue"));
-    QCOMPARE(root->property("totalSchemes").toInt(), 4);
-    QCOMPARE(root->property("winSurfaceBg").value<Color>(),
-             Color::fromString(QStringLiteral("#0000aa")));
-    QCOMPARE(root->property("alertWinSurfaceBg").value<Color>(),
-             Color::fromString(QStringLiteral("#550000")));
+      // Default global theme is Borland Blue, while alertWin uses its scoped
+      // crimsonAlert palette independently.
+      QCOMPARE(root->property("activeId").toString(),
+               QStringLiteral("borland_blue"));
+      QCOMPARE(root->property("totalSchemes").toInt(), 4);
+      QCOMPARE(root->property("winSurfaceBg").value<Color>(),
+               Color::fromString(QStringLiteral("#0000aa")));
+      QCOMPARE(root->property("alertWinSurfaceBg").value<Color>(),
+               Color::fromString(QStringLiteral("#550000")));
 
-    // Register declarative DarkDosTheme subclass into TvTheme
-    int idx = -1;
-    QVERIFY(QMetaObject::invokeMethod(root.get(), "registerDracula",
-                                      Q_RETURN_ARG(int, idx)));
-    QCOMPARE(idx, 4);
-    QCOMPARE(root->property("totalSchemes").toInt(), 5);
+      // Register declarative DarkDosTheme subclass into TvTheme
+      int idx = -1;
+      QVERIFY(QMetaObject::invokeMethod(root.get(), "registerDracula",
+                                        Q_RETURN_ARG(int, idx)));
+      QCOMPARE(idx, 4);
+      QCOMPARE(root->property("totalSchemes").toInt(), 5);
 
-    QVERIFY(QMetaObject::invokeMethod(root.get(), "selectDracula"));
-    QCOMPARE(root->property("activeId").toString(), QStringLiteral("dracula"));
-    QCOMPARE(root->property("winSurfaceBg").value<Color>(),
-             Color::fromString(QStringLiteral("#282a36")));
-    // Scoped alertWin remains unaffected by global TvTheme switch
-    QCOMPARE(root->property("alertWinSurfaceBg").value<Color>(),
-             Color::fromString(QStringLiteral("#550000")));
+      QVERIFY(QMetaObject::invokeMethod(root.get(), "selectDracula"));
+      QCOMPARE(root->property("activeId").toString(),
+               QStringLiteral("dracula"));
+      QCOMPARE(root->property("winSurfaceBg").value<Color>(),
+               Color::fromString(QStringLiteral("#282a36")));
+      // Scoped alertWin remains unaffected by global TvTheme switch
+      QCOMPARE(root->property("alertWinSurfaceBg").value<Color>(),
+               Color::fromString(QStringLiteral("#550000")));
 
-    // Register a JS/JSON object theme inheriting from dark_dos
-    QVERIFY(QMetaObject::invokeMethod(root.get(), "registerJsonTheme"));
-    QCOMPARE(root->property("totalSchemes").toInt(), 6);
-    QCOMPARE(root->property("activeId").toString(), QStringLiteral("gruvbox"));
-    QCOMPARE(root->property("activeWinBg").value<Color>(),
-             Color::fromString(QStringLiteral("#282828")));
+      // Register a JS/JSON object theme inheriting from dark_dos
+      QVERIFY(QMetaObject::invokeMethod(root.get(), "registerJsonTheme"));
+      QCOMPARE(root->property("totalSchemes").toInt(), 6);
+      QCOMPARE(root->property("activeId").toString(),
+               QStringLiteral("gruvbox"));
+      QCOMPARE(root->property("activeWinBg").value<Color>(),
+               Color::fromString(QStringLiteral("#282828")));
 
-    // Ephemeral one-shot override via applyCustomTheme()
-    QVERIFY(QMetaObject::invokeMethod(root.get(), "applyLiveOverride"));
-    QCOMPARE(root->property("activeId").toString(),
-             QStringLiteral("ephemeral"));
-    QCOMPARE(root->property("winSurfaceBg").value<Color>(),
-             Color::fromString(QStringLiteral("#112233")));
+      // Ephemeral one-shot override via applyCustomTheme()
+      QVERIFY(QMetaObject::invokeMethod(root.get(), "applyLiveOverride"));
+      QCOMPARE(root->property("activeId").toString(),
+               QStringLiteral("ephemeral"));
+      QCOMPARE(root->property("winSurfaceBg").value<Color>(),
+               Color::fromString(QStringLiteral("#112233")));
 
-    // Custom-only mode (includeBuiltInSchemes = false) restricts list to the 2
-    // registered custom themes ("dracula" and "gruvbox")
-    QVERIFY(QMetaObject::invokeMethod(root.get(), "customOnlyMode"));
-    QCOMPARE(root->property("totalSchemes").toInt(), 2);
-    QCOMPARE(root->property("activeId").toString(), QStringLiteral("dracula"));
+      // Custom-only mode (includeBuiltInSchemes = false) restricts list to the
+      // 2 registered custom themes ("dracula" and "gruvbox")
+      QVERIFY(QMetaObject::invokeMethod(root.get(), "customOnlyMode"));
+      QCOMPARE(root->property("totalSchemes").toInt(), 2);
+      QCOMPARE(root->property("activeId").toString(),
+               QStringLiteral("dracula"));
+
+      // Explicit root teardown before engine teardown must emit zero warnings.
+      root.reset();
+    }
+  }
+
+  void tvThemeAndControlsSurviveRuntimePaletteDestructionWithoutWarnings() {
+    QTest::failOnWarning(QRegularExpression(QStringLiteral(".")));
+
+    {
+      QQmlEngine engine;
+      QQmlComponent comp(&engine);
+      comp.setData(
+          R"qml(
+            pragma ComponentBehavior: Bound
+            import QtQml
+            import QmlTui
+            import QmlTui.TVision
+
+            Item {
+                id: root
+
+                property alias winSurfaceBg: mainWin.surfaceBg
+                property alias scopedWinSurfaceBg: scopedWin.surfaceBg
+                property alias dialogBgColor: sampleDialog.effectivePalette
+                property string activeId: TvTheme.schemeId
+                property int totalSchemes: TvTheme.schemeCount
+                property bool hasCustom: TvTheme.hasCustomPalette
+
+                TvDesktop {
+                    id: desktop
+                    width: 80
+                    height: 20
+
+                    TvWindow {
+                        id: mainWin
+                    }
+
+                    TvWindow {
+                        id: scopedWin
+                    }
+                }
+
+                TvMenuBar {
+                    id: menuBar
+                    width: 80
+                }
+
+                TvStatusLine {
+                    id: statusLine
+                    width: 80
+                }
+
+                TvDialog {
+                    id: sampleDialog
+
+                    TvButton {
+                        text: "~O~K"
+                    }
+                }
+
+                function registerExternal(pal: TvPalette): int {
+                    return TvTheme.registerScheme(pal);
+                }
+
+                function assignCustomSchemesDirect(list: var) {
+                    TvTheme.customSchemes = list;
+                }
+
+                function selectScheme(name: string) {
+                    TvTheme.setScheme(name);
+                }
+
+                function useOverride(pal: TvPalette) {
+                    TvTheme.useCustomPalette(pal);
+                }
+
+                function assignScopedPalette(pal: TvPalette) {
+                    scopedWin.palette = pal;
+                }
+            }
+        )qml",
+          QUrl(QStringLiteral("qrc:/test_runtime_palette_destruction.qml")));
+
+      QVERIFY2(comp.isReady(), qPrintable(comp.errorString()));
+      std::unique_ptr<QObject> root(comp.create());
+      QVERIFY(root != nullptr);
+
+      // 1. Active registered custom scheme destroyed while controls stay alive
+      {
+        auto activePal = std::make_unique<TvPalette>();
+        activePal->setProperty("schemeId", QStringLiteral("ephemeral_active"));
+        activePal->setProperty("winBg", QVariant::fromValue(Color::fromString(
+                                            QStringLiteral("#123456"))));
+
+        int idx = -1;
+        QVERIFY(QMetaObject::invokeMethod(root.get(), "registerExternal",
+                                          Q_RETURN_ARG(int, idx),
+                                          Q_ARG(TvPalette *, activePal.get())));
+        QCOMPARE(idx, 4);
+        QVERIFY(QMetaObject::invokeMethod(
+            root.get(), "selectScheme",
+            Q_ARG(QString, QStringLiteral("ephemeral_active"))));
+        QCOMPARE(root->property("activeId").toString(),
+                 QStringLiteral("ephemeral_active"));
+        QCOMPARE(root->property("totalSchemes").toInt(), 5);
+        QCOMPARE(root->property("winSurfaceBg").value<Color>(),
+                 Color::fromString(QStringLiteral("#123456")));
+
+        activePal.reset();
+
+        QCOMPARE(root->property("totalSchemes").toInt(), 4);
+        QCOMPARE(root->property("activeId").toString(),
+                 QStringLiteral("borland_blue"));
+        QCOMPARE(root->property("winSurfaceBg").value<Color>(),
+                 Color::fromString(QStringLiteral("#0000aa")));
+      }
+
+      // 2. Inactive scheme destroyed via direct customSchemes assignment
+      //    preserves the currently selected active scheme
+      {
+        auto inactivePal = std::make_unique<TvPalette>();
+        inactivePal->setProperty("schemeId", QStringLiteral("inactive_one"));
+        auto keptPal = std::make_unique<TvPalette>();
+        keptPal->setProperty("schemeId", QStringLiteral("kept_one"));
+        keptPal->setProperty("winBg", QVariant::fromValue(Color::fromString(
+                                          QStringLiteral("#224466"))));
+
+        QVariantList directList;
+        directList.append(QVariant::fromValue<QObject *>(inactivePal.get()));
+        directList.append(QVariant::fromValue<QObject *>(keptPal.get()));
+        QVERIFY(QMetaObject::invokeMethod(root.get(),
+                                          "assignCustomSchemesDirect",
+                                          Q_ARG(QVariant, directList)));
+        QVERIFY(QMetaObject::invokeMethod(
+            root.get(), "selectScheme",
+            Q_ARG(QString, QStringLiteral("kept_one"))));
+        QCOMPARE(root->property("totalSchemes").toInt(), 6);
+        QCOMPARE(root->property("activeId").toString(),
+                 QStringLiteral("kept_one"));
+
+        // Destroy the inactive scheme before keptPal
+        inactivePal.reset();
+        QCOMPARE(root->property("totalSchemes").toInt(), 5);
+        QCOMPARE(root->property("activeId").toString(),
+                 QStringLiteral("kept_one"));
+        QCOMPARE(root->property("winSurfaceBg").value<Color>(),
+                 Color::fromString(QStringLiteral("#224466")));
+
+        // Destroy keptPal while also assigned as customPalette override
+        QVERIFY(QMetaObject::invokeMethod(root.get(), "useOverride",
+                                          Q_ARG(TvPalette *, keptPal.get())));
+        QCOMPARE(root->property("hasCustom").toBool(), true);
+        keptPal.reset();
+        QCOMPARE(root->property("hasCustom").toBool(), false);
+        QCOMPARE(root->property("totalSchemes").toInt(), 4);
+        QCOMPARE(root->property("activeId").toString(),
+                 QStringLiteral("borland_blue"));
+      }
+
+      // 3. External customPalette override destroyed while active
+      {
+        auto overridePal = std::make_unique<TvPalette>();
+        overridePal->setProperty("schemeId", QStringLiteral("override_ext"));
+        overridePal->setProperty("winBg", QVariant::fromValue(Color::fromString(
+                                              QStringLiteral("#331144"))));
+        QVERIFY(QMetaObject::invokeMethod(
+            root.get(), "useOverride", Q_ARG(TvPalette *, overridePal.get())));
+        QCOMPARE(root->property("activeId").toString(),
+                 QStringLiteral("override_ext"));
+        QCOMPARE(root->property("hasCustom").toBool(), true);
+
+        overridePal.reset();
+        QCOMPARE(root->property("hasCustom").toBool(), false);
+        QCOMPARE(root->property("activeId").toString(),
+                 QStringLiteral("borland_blue"));
+      }
+
+      // 4. Scoped control palette destroyed while TvWindow stays alive
+      {
+        auto scopedPal = std::make_unique<TvPalette>();
+        scopedPal->setProperty("schemeId", QStringLiteral("scoped_ext"));
+        scopedPal->setProperty("winBg", QVariant::fromValue(Color::fromString(
+                                            QStringLiteral("#660022"))));
+        QVERIFY(QMetaObject::invokeMethod(root.get(), "assignScopedPalette",
+                                          Q_ARG(TvPalette *, scopedPal.get())));
+        QCOMPARE(root->property("scopedWinSurfaceBg").value<Color>(),
+                 Color::fromString(QStringLiteral("#660022")));
+
+        scopedPal.reset();
+        QCOMPARE(root->property("scopedWinSurfaceBg").value<Color>(),
+                 Color::fromString(QStringLiteral("#0000aa")));
+      }
+
+      // 5. Palette used simultaneously as scoped control palette AND global
+      //    TvTheme active scheme, destroyed while controls stay alive
+      {
+        auto sharedPal = std::make_unique<TvPalette>();
+        sharedPal->setProperty("schemeId", QStringLiteral("shared_ext"));
+        sharedPal->setProperty("winBg", QVariant::fromValue(Color::fromString(
+                                            QStringLiteral("#442255"))));
+        int idx = -1;
+        QVERIFY(QMetaObject::invokeMethod(root.get(), "registerExternal",
+                                          Q_RETURN_ARG(int, idx),
+                                          Q_ARG(TvPalette *, sharedPal.get())));
+        QVERIFY(QMetaObject::invokeMethod(
+            root.get(), "selectScheme",
+            Q_ARG(QString, QStringLiteral("shared_ext"))));
+        QVERIFY(QMetaObject::invokeMethod(root.get(), "assignScopedPalette",
+                                          Q_ARG(TvPalette *, sharedPal.get())));
+        QCOMPARE(root->property("winSurfaceBg").value<Color>(),
+                 Color::fromString(QStringLiteral("#442255")));
+        QCOMPARE(root->property("scopedWinSurfaceBg").value<Color>(),
+                 Color::fromString(QStringLiteral("#442255")));
+
+        sharedPal.reset();
+        QCOMPARE(root->property("activeId").toString(),
+                 QStringLiteral("borland_blue"));
+        QCOMPARE(root->property("winSurfaceBg").value<Color>(),
+                 Color::fromString(QStringLiteral("#0000aa")));
+        QCOMPARE(root->property("scopedWinSurfaceBg").value<Color>(),
+                 Color::fromString(QStringLiteral("#0000aa")));
+      }
+
+      root.reset();
+    }
+
+    // 6. Engine teardown while a TvTheme-owned applyCustomTheme() palette is
+    //    active must emit zero warnings.
+    {
+      QQmlEngine engine;
+      QQmlComponent comp(&engine);
+      comp.setData(
+          R"qml(
+            pragma ComponentBehavior: Bound
+            import QtQml
+            import QmlTui
+            import QmlTui.TVision
+
+            Item {
+                property string activeId: TvTheme.schemeId
+                property color activeBg: TvTheme.winBg
+
+                Component.onCompleted: {
+                    TvTheme.applyCustomTheme({
+                        baseScheme: "dark_dos",
+                        schemeId: "owned_active_at_exit",
+                        winBg: "#102030"
+                    });
+                }
+            }
+        )qml",
+          QUrl(QStringLiteral("qrc:/test_owned_active_exit.qml")));
+
+      QVERIFY2(comp.isReady(), qPrintable(comp.errorString()));
+      std::unique_ptr<QObject> root(comp.create());
+      QVERIFY(root != nullptr);
+      QCOMPARE(root->property("activeId").toString(),
+               QStringLiteral("owned_active_at_exit"));
+      QCOMPARE(root->property("activeBg").value<Color>(),
+               Color::fromString(QStringLiteral("#102030")));
+      root.reset();
+    }
   }
 };
 

@@ -14,7 +14,7 @@ Item {
     property TvPalette palette: null
     property color surfaceColor: control.effectivePalette.dialogBg
 
-    readonly property TvPalette effectivePalette: control.palette ? control.palette : TvTheme.activePalette
+    readonly property TvPalette effectivePalette: (control.palette && control.palette.valid) ? control.palette : TvTheme.activePalette
     readonly property string plainText: TvMnemonic.strip(control.text)
     readonly property string mnemonic: TvMnemonic.mnemonicChar(control.text)
     readonly property bool down: mouseArea.containsPress || control.keyDown

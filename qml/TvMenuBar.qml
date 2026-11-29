@@ -18,7 +18,7 @@ Rectangle {
     property string rightStatusText: ""
     property TvPalette palette: null
 
-    readonly property TvPalette effectivePalette: menuBar.palette ? menuBar.palette : TvTheme.activePalette
+    readonly property TvPalette effectivePalette: (menuBar.palette && menuBar.palette.valid) ? menuBar.palette : TvTheme.activePalette
 
     readonly property bool menuOpen: pullDown.visible && menuBar.activeMenuIndex >= 0
     readonly property bool barActive: menuBar.barFocused || menuBar.menuOpen

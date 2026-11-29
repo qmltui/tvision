@@ -41,7 +41,7 @@ FocusScope {
     readonly property int hostWidth: win.parent ? win.parent.width : 80
     readonly property int hostHeight: win.parent ? win.parent.height : 22
     readonly property bool isDialogRole: win.paletteRole === "dialog"
-    readonly property TvPalette effectivePalette: win.palette ? win.palette : TvTheme.activePalette
+    readonly property TvPalette effectivePalette: (win.palette && win.palette.valid) ? win.palette : TvTheme.activePalette
 
     readonly property color surfaceBg: win.isDialogRole ? win.effectivePalette.dialogBg : win.effectivePalette.winBg
     readonly property color surfaceFg: win.isDialogRole ? win.effectivePalette.dialogFg : win.effectivePalette.winFg

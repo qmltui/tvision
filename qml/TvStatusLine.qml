@@ -13,7 +13,7 @@ Rectangle {
     property string statusText: ""
     property TvPalette palette: null
 
-    readonly property TvPalette effectivePalette: statusLine.palette ? statusLine.palette : TvTheme.activePalette
+    readonly property TvPalette effectivePalette: (statusLine.palette && statusLine.palette.valid) ? statusLine.palette : TvTheme.activePalette
 
     signal actionTriggered(string actionId)
 

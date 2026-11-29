@@ -48,6 +48,17 @@ target_link_libraries(tvision_hello PRIVATE
     ${_ex_controls}
     QmlTui::TVision
 )
+if(TARGET QmlTuiTVisionplugin)
+    add_dependencies(tvision_hello QmlTuiTVisionplugin)
+endif()
+
+if(QMLTUI_TVISION_INSTALL AND NOT EMSCRIPTEN)
+    _qmltui_tvision_set_install_rpath(tvision_hello "${CMAKE_INSTALL_BINDIR}")
+    install(TARGETS tvision_hello
+        RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+        COMPONENT examples
+    )
+endif()
 
 if(QMLTUI_TVISION_BUILD_TESTS AND _ex_runner)
     target_link_libraries(tvision_hello PRIVATE ${_ex_runner})

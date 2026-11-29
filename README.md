@@ -129,3 +129,14 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ./build/examples/hello_tvision/tvision_hello
 ```
+
+To build against an installed `QmlTui` prefix and optionally install `QmlTui.TVision` (`QmlTuiTVisionConfig.cmake`):
+
+```sh
+cmake -S . -B build -DQMLTUI_USE_INSTALLED=ON -DCMAKE_PREFIX_PATH=/path/to/qmltui-prefix
+cmake --build build
+ctest --test-dir build -LE Demo --output-on-failure
+cmake --install build --prefix /path/to/qmltui-prefix
+```
+
+Downstream CMake projects can then consume the installed package with `find_package(QmlTuiTVision 0.6 REQUIRED)` and link `QmlTui::TVision`.

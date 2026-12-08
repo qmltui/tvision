@@ -1,0 +1,9 @@
+{
+  "title": "QmlTui.TVision",
+  "collapsed": true,
+  "items": [
+    { "text": "Overview", "link": "/" },
+    { "text": "Custom Themes", "link": "/themes" },
+    { "text": "API Reference", "link": "/reference" }
+  ]
+}
